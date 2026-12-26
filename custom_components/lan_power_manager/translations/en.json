@@ -58,6 +58,17 @@
     }
   },
   "entity": {
+    "sensor": {
+      "devices_total": {
+        "name": "Devices"
+      },
+      "devices_online": {
+        "name": "Devices online"
+      },
+      "devices_offline": {
+        "name": "Devices offline"
+      }
+    },
     "switch": {
       "power_shutdown": {
         "name": "On / Shutdown"

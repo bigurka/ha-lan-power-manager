@@ -152,6 +152,33 @@ class Prober:
         return host.is_alive
 
 
+async def async_retry_probe(
+    prober: Prober,
+    addresses: list[str],
+    *,
+    attempts: int = 3,
+    timeout: float = 1.5,
+    concurrency: int = 16,
+) -> dict[str, bool]:
+    """Probe again, gently, addresses that should be there: IP -> windows for those that answer.
+
+    A single probe in a burst of thousands misses many Wi-Fi devices in power saving.
+    """
+    semaphore = asyncio.Semaphore(concurrency)
+    found: dict[str, bool] = {}
+
+    async def probe(ip: str) -> None:
+        async with semaphore:
+            for _ in range(attempts):
+                online, windows = await prober.async_probe(ip, timeout)
+                if online:
+                    found[ip] = windows
+                    return
+
+    await asyncio.gather(*(probe(ip) for ip in addresses))
+    return found
+
+
 async def _tcp_alive(ip: str, port: int, timeout: float) -> bool:
     try:
         _, writer = await asyncio.wait_for(asyncio.open_connection(ip, port), timeout)
