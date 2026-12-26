@@ -62,6 +62,7 @@ from .network import (
     Prober,
     async_load_vendors,
     async_netbios,
+    async_retry_probe,
     async_reverse_dns,
     is_random_hostname,
     parse_subnets,
@@ -91,6 +92,9 @@ _LOGGER = logging.getLogger(__name__)
 
 _SCAN_CONCURRENCY = 64
 _POLL_CONCURRENCY = 32
+# Time the kernel needs to drop a stale ARP entry whose owner no longer answers
+# (Linux: 5 s delay, then 3 probes 1 s apart).
+_ARP_SETTLE_SECONDS = 10
 
 
 class PowerCoordinator(DataUpdateCoordinator[dict[str, bool]]):
@@ -217,23 +221,44 @@ class NetworkManager:
         async def probe(ip: str) -> None:
             async with semaphore:
                 online, windows = await self.prober.async_probe(ip, 0.7)
-                if not online:
-                    return
-                name = await async_reverse_dns(ip)
-                mac = None
-                if windows or name is None:
-                    # NetBIOS gives Windows PCs their real name (DNS/mDNS often only has a
-                    # random GUID for them) and the MAC across routers.
-                    netbios_name, mac = await async_netbios(ip)
-                    name = name or netbios_name
-                if mac:
-                    netbios_macs[ip] = mac
-                found[ip] = (windows, name)
+                if online:
+                    await identify(ip, windows)
+
+        async def identify(ip: str, windows: bool) -> None:
+            name = await async_reverse_dns(ip)
+            mac = None
+            if windows or name is None:
+                # NetBIOS gives Windows PCs their real name (DNS/mDNS often only has a
+                # random GUID for them) and the MAC across routers.
+                netbios_name, mac = await async_netbios(ip)
+                name = name or netbios_name
+            if mac:
+                netbios_macs[ip] = mac
+            found[ip] = (windows, name)
+
+        async def identify_bounded(ip: str, windows: bool) -> None:
+            async with semaphore:
+                await identify(ip, windows)
 
         hosts = [str(h) for network in self.subnets for h in network.hosts()]
         await asyncio.gather(*(probe(ip) for ip in hosts))
 
+        # Second pass for the addresses that should answer: known devices and the ones
+        # the kernel has a MAC for.
         arp = await self.hass.async_add_executor_job(read_arp_table)
+        in_scope = set(hosts)
+        expected = {d.ip for d in self.store.devices.values() if d.ip} | arp.keys()
+        silent = sorted((expected & in_scope) - found.keys(), key=ipaddress.ip_address)
+        retried = await async_retry_probe(self.prober, silent)
+        await asyncio.gather(*(identify_bounded(ip, windows) for ip, windows in retried.items()))
+
+        # Some devices answer neither ping nor TCP but do answer ARP: still there.
+        silent = [ip for ip in silent if ip not in found]
+        if silent:
+            await asyncio.sleep(_ARP_SETTLE_SECONDS)
+        arp = await self.hass.async_add_executor_job(read_arp_table)
+        await asyncio.gather(*(identify_bounded(ip, False) for ip in silent if ip in arp))
+
         new_devices: list[Device] = []
         seen: set[str] = set()
         for ip in sorted(found, key=lambda a: ipaddress.ip_address(a)):

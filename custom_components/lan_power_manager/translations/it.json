@@ -58,6 +58,17 @@
     }
   },
   "entity": {
+    "sensor": {
+      "devices_total": {
+        "name": "Dispositivi"
+      },
+      "devices_online": {
+        "name": "Dispositivi online"
+      },
+      "devices_offline": {
+        "name": "Dispositivi offline"
+      }
+    },
     "switch": {
       "power_shutdown": {
         "name": "Accendi / Spegni"

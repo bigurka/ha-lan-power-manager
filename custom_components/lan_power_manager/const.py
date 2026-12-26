@@ -57,6 +57,9 @@ ENTITIES_BOTH = "both"
 ENTITY_MODES = (ENTITIES_PRESENCE, ENTITIES_CONTROL, ENTITIES_BOTH)
 
 BUTTON_WOL = "wol"
+
+# Sensors of the integration itself: how many devices the inventory holds.
+COUNTERS = ("total", "online", "offline")
 SSH_KEY_STORAGE_KEY = "lan_power_manager.ssh_key"
 SSH_KEY_COMMENT = "home-assistant-lan-power-manager"
 

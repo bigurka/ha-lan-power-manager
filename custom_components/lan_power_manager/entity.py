@@ -13,7 +13,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
 
-from .const import DOMAIN
+from .const import COUNTERS, DOMAIN
 from .manager import NetworkManager, PowerCoordinator
 from .plan import button_kinds, has_control, has_presence
 from .storage import Device
@@ -26,7 +26,7 @@ def unique_id(entry: ConfigEntry, device_id: str, kind: str) -> str:
 
 
 def expected_unique_ids(entry: ConfigEntry, manager: NetworkManager) -> set[str]:
-    ids: set[str] = set()
+    ids: set[str] = {unique_id(entry, "hub", kind) for kind in COUNTERS}
     for device in manager.store.mapped():
         if has_presence(device):
             ids.add(unique_id(entry, device.id, "tracker"))

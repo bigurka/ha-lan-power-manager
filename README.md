@@ -24,7 +24,8 @@ stays in the panel only.
 
 - **Subnet scan** of the configured networks (CIDR, e.g. `192.168.1.0/24`), on a schedule and on demand
   (panel button or the `lan_power_manager.scan` action). A host is alive if it answers ping or a typical
-  port (135, 445, 3389, 22, 80, 443, 139 — a refused connection counts too).
+  port (135, 445, 3389, 22, 80, 443, 139 — a refused connection counts too). Known addresses that stay
+  silent are probed again, and an address that still answers ARP counts as alive.
 - **Identity from the MAC** (system ARP table, or NetBIOS for Windows PCs): when DHCP changes the IP it
   is still the same device. Name from reverse DNS or NetBIOS (random GUID names, which Windows uses on
   mDNS for privacy, are ignored), vendor from the full IEEE register of MAC
@@ -213,6 +214,8 @@ In the device dialog, *Entities in Home Assistant* decides what a mapped device 
 - Attributes of the switch: `ip`, `mac`, `hostname`, `online`, `in_progress` (`turning_on` /
   `turning_off`), `shutdown_method`, `off_action`, `last_seen`, `last_action`, `last_action_at`,
   `last_action_ok`.
+- Sensors of the integration itself: devices, devices online and devices offline (ignored and hidden
+  devices are not counted). They change with each scan.
 
 <a id="off-actions"></a>
 
@@ -284,7 +287,8 @@ il resto dell'inventario resta solo nel pannello.
 
 - **Scansione delle reti** configurate (CIDR, es. `192.168.1.0/24`), automatica a intervalli e manuale
   (pulsante nel pannello o azione `lan_power_manager.scan`). Un host è "vivo" se risponde al ping o su una
-  porta tipica (135, 445, 3389, 22, 80, 443, 139 — anche un rifiuto di connessione conta).
+  porta tipica (135, 445, 3389, 22, 80, 443, 139 — anche un rifiuto di connessione conta). Gli indirizzi
+  noti che non rispondono vengono riprovati, e chi risponde ancora all'ARP è considerato vivo.
 - **Identità dal MAC** (tabella ARP del sistema, oppure NetBIOS per i PC Windows): se il DHCP cambia l'IP
   resta lo stesso dispositivo. Nome da DNS inverso o NetBIOS (i nomi GUID casuali, che Windows usa su
   mDNS per privacy, vengono ignorati), produttore dal registro IEEE completo dei
@@ -482,6 +486,8 @@ Nel dialogo del dispositivo, *Entità in Home Assistant* decide cosa ottiene un 
 - Attributi dello switch: `ip`, `mac`, `hostname`, `online`, `in_progress` (`turning_on` /
   `turning_off`), `shutdown_method`, `off_action`, `last_seen`, `last_action`, `last_action_at`,
   `last_action_ok`.
+- Sensori dell'integrazione: dispositivi, dispositivi online e offline (ignorati e nascosti esclusi).
+  Cambiano a ogni scansione.
 
 <a id="azioni-di-spegnimento"></a>
 
